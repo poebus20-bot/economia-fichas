@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Economía de Fichas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16241C;
+    --ink-soft:#3C4A3F;
+    --paper:#FAF3DC;
+    --paper-2:#F1E6BE;
+    --board:#1F3D2F;
+    --board-2:#28483A;
+    --board-3:#173226;
+    --gold:#D4A017;
+    --gold-lt:#F4D372;
+    --gold-dk:#96700D;
+    --teal:#2F8F86;
+    --teal-dk:#1E655E;
+    --brick:#B23A2E;
+    --brick-dk:#822A21;
+    --line: rgba(22,36,28,0.16);
+    --line-strong: rgba(22,36,28,0.3);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, rgba(255,255,255,0.04), transparent 40%),
+      var(--board);
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .app{
+    max-width:1080px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+
+  /* ---------- Header / seal ---------- */
+  .masthead{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    color:var(--paper);
+    padding:6px 4px 22px;
+    border-bottom:1px solid rgba(250,243,220,0.18);
+    margin-bottom:22px;
+  }
+  .masthead h1{
+    font-family:'Bitter',serif;
+    font-weight:900;
+    font-size:clamp(26px,4vw,38px);
+    margin:0 0 4px;
+    letter-spacing:0.2px;
+  }
+  .masthead p{
+    margin:0;
+    font-size:14px;
+    color:rgba(250,243,220,0.65);
+  }
+  .seal{
+    flex-shrink:0;
+    width:78px;height:78px;
+    border-radius:50%;
+    border:2px dashed rgba(212,160,23,0.75);
+    display:flex;align-items:center;justify-content:center;
+    transform:rotate(-9deg);
+    position:relative;
+  }
+  .seal::before{
+    content:"";
+    position:absolute;
+    inset:8px;
+    border-radius:50%;
+    border:1px solid rgba(212,160,23,0.5);
+  }
+  .seal span{
+    font-family:'Bitter',serif;
+    font-weight:900;
+    font-size:10px;
+    color:var(--gold-lt);
+    text-align:center;
+    line-height:1.15;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+
+  /* ---------- Tabs (folder style) ---------- */
+  .tabs{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    margin-bottom:-1px;
+    position:relative;
+    z-index:2;
+  }
+  .tab-btn{
+    font-family:'Bitter',serif;
+    font-weight:700;
+    font-size:14.5px;
+    padding:12px 20px 13px;
+    background:rgba(250,243,220,0.08);
+    color:rgba(250,243,220,0.7);
+    border:1px solid rgba(250,243,220,0.18);
+    border-bottom:none;
+    border-radius:10px 10px 0 0;
+    cursor:pointer;
+    display:flex;align-items:center;gap:8px;
+    transition:background .15s,color .15s,transform .1s;
+  }
+  .tab-btn:hover{ background:rgba(250,243,220,0.14); color:var(--paper); }
+  .tab-btn.active{
+    background:var(--paper);
+    color:var(--ink);
+    border-color:var(--paper);
+  }
+  .tab-btn .lock-ico{opacity:0.75;font-size:12px;}
+
+  .sheet{
+    background:var(--paper);
+    border-radius:0 12px 12px 12px;
+    padding:26px 26px 30px;
+    position:relative;
+    box-shadow:0 18px 40px rgba(0,0,0,0.28);
+    min-height:420px;
+  }
+  .sheet::before{
+    content:"";
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:34px;
+    background:repeating-linear-gradient(180deg, transparent 0 28px, rgba(178,58,46,0.13) 28px 30px);
+    border-right:1px solid var(--line);
+    border-radius:0 0 0 12px;
+    pointer-events:none;
+    opacity:0.5;
+  }
+  .sheet-inner{ position:relative; }
+
+  .view-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  .view-head h2{
+    font-family:'Bitter',serif;
+    font-size:24px;
+    font-weight:900;
+    margin:0 0 4px;
+  }
+  .view-head p{ margin:0; color:var(--ink-soft); font-size:14px; }
+
+  /* ---------- Stat cards ---------- */
+  .stat-row{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:22px; }
+  .stat-card{
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 18px;
+    min-width:150px;
+    flex:1;
+  }
+  .stat-card .label{ font-size:11.5px; text-transform:uppercase; letter-spacing:0.5px; color:var(--ink-soft); font-weight:600; }
+  .stat-card .value{ font-family:'IBM Plex Mono',monospace; font-size:26px; font-weight:700; margin-top:2px; }
+
+  /* ---------- Coin badge ---------- */
+  .coin{
+    width:38px;height:38px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700; font-size:12.5px;
+    background:radial-gradient(circle at 35% 28%, var(--gold-lt), var(--gold) 55%, var(--gold-dk) 100%);
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,0.14), inset 0 -3px 4px rgba(0,0,0,0.2), inset 0 3px 3px rgba(255,255,255,0.45), 0 1px 2px rgba(0,0,0,0.25);
+    color:var(--ink); flex-shrink:0;
+  }
+  .coin.sm{ width:30px;height:30px; font-size:10.5px; }
+  .coin.teal{ background:radial-gradient(circle at 35% 28%, #7FD1C8, var(--teal) 55%, var(--teal-dk) 100%); color:#0B2320; }
+  .coin.brick{ background:radial-gradient(circle at 35% 28%, #E19087, var(--brick) 55%, var(--brick-dk) 100%); color:#2A0D09; }
+
+  /* ---------- Student cards ---------- */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:14px; }
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 16px 14px;
+    cursor:pointer;
+    transition:box-shadow .15s, transform .1s;
+  }
+  .card:hover{ box-shadow:0 6px 16px rgba(22,36,28,0.12); transform:translateY(-1px); }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .card-top h3{ margin:0 0 2px; font-family:'Bitter',serif; font-size:16.5px; }
+  .card-top .grupo{ font-size:12.5px; color:var(--ink-soft); }
+  .card-foot{ display:flex; gap:14px; margin-top:12px; font-size:11.5px; color:var(--ink-soft); }
+  .card-foot b{ color:var(--ink); font-family:'IBM Plex Mono',monospace; }
+  .hist-panel{
+    margin-top:12px; padding-top:10px; border-top:1px dashed var(--line-strong);
+    font-size:12.5px; color:var(--ink-soft); display:none;
+  }
+  .card.open .hist-panel{ display:block; }
+  .hist-panel .row{ display:flex; justify-content:space-between; padding:3px 0; }
+
+  /* ---------- List rows (premios/sanciones) ---------- */
+  .list-row{
+    display:flex; align-items:center; gap:14px;
+    background:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:13px 16px; margin-bottom:10px;
+  }
+  .list-row .info{ flex:1; }
+  .list-row .info h4{ margin:0 0 2px; font-family:'Bitter',serif; font-size:15.5px; }
+  .list-row .info p{ margin:0; font-size:12.5px; color:var(--ink-soft); }
+
+  .empty{
+    text-align:center; padding:50px 20px; color:var(--ink-soft);
+    font-size:14px; border:1px dashed var(--line-strong); border-radius:10px;
+  }
+
+  /* ---------- Admin ---------- */
+  .lock-screen{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; text-align:center; }
+  .lock-screen .lock-circle{
+    width:64px;height:64px;border-radius:50%;
+    background:var(--board); color:var(--gold-lt);
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px; margin-bottom:16px;
+  }
+  .lock-screen h3{ font-family:'Bitter',serif; margin:0 0 6px; font-size:20px; }
+  .lock-screen p{ margin:0 0 18px; color:var(--ink-soft); font-size:13.5px; max-width:320px; }
+  .pw-form{ display:flex; gap:8px; }
+  .pw-form input{
+    font-family:'IBM Plex Mono',monospace; font-size:15px;
+    padding:10px 14px; border:1px solid var(--line-strong); border-radius:8px;
+    width:170px; letter-spacing:2px;
+  }
+  .hint{ margin-top:14px; font-size:11.5px; color:var(--ink-soft); opacity:0.7; }
+  .err{ color:var(--brick); font-size:12.5px; margin-top:8px; min-height:16px; }
+
+  .admin-tabs{ display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .admin-chip{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13px;
+    padding:7px 14px; border-radius:20px; border:1px solid var(--line-strong);
+    background:#fff; cursor:pointer; color:var(--ink-soft);
+  }
+  .admin-chip.active{ background:var(--board); color:var(--paper); border-color:var(--board); }
+
+  .panel{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+  .panel h3{ font-family:'Bitter',serif; margin:0 0 14px; font-size:16px; }
+  .form-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .form-row label{ font-size:11.5px; font-weight:600; color:var(--ink-soft); display:block; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.3px; }
+  .form-row .fld{ flex:1; min-width:130px; }
+  .form-row input, .form-row select{
+    width:100%; padding:9px 11px; border:1px solid var(--line-strong); border-radius:7px;
+    font-family:'Inter',sans-serif; font-size:13.5px; background:var(--paper);
+  }
+  .btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+    padding:9px 16px; border-radius:8px; border:none; cursor:pointer;
+    background:var(--board); color:var(--paper);
+  }
+  .btn:hover{ background:var(--board-2); }
+  .btn.gold{ background:var(--gold); color:var(--ink); }
+  .btn.gold:hover{ background:var(--gold-dk); color:#fff; }
+  .btn.ghost{ background:transparent; border:1px solid var(--line-strong); color:var(--ink); }
+  .btn.danger{ background:transparent; color:var(--brick); border:1px solid var(--brick); }
+  .btn.danger:hover{ background:var(--brick); color:#fff; }
+  .btn.sm{ padding:6px 11px; font-size:12px; }
+
+  table.admin-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.admin-table th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.4px;
+    color:var(--ink-soft); border-bottom:1px solid var(--line-strong); padding:6px 8px;
+  }
+  table.admin-table td{ padding:8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  table.admin-table tr:last-child td{ border-bottom:none; }
+  .row-actions{ display:flex; gap:6px; }
+
+  .hist-log{ max-height:280px; overflow:auto; }
+  .hist-log .row{ display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .hist-log .row:last-child{ border-bottom:none; }
+  .tag{ font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:12px; text-transform:uppercase; letter-spacing:0.3px; }
+  .tag.premio{ background:rgba(47,143,134,0.15); color:var(--teal-dk); }
+  .tag.sancion{ background:rgba(178,58,46,0.13); color:var(--brick-dk); }
+  .tag.ajuste{ background:rgba(212,160,23,0.16); color:var(--gold-dk); }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(12px);
+    background:var(--board); color:var(--paper); padding:11px 20px; border-radius:9px;
+    font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+    box-shadow:0 10px 24px rgba(0,0,0,0.3); z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:560px){
+    .masthead{ flex-direction:column; align-items:flex-start; gap:14px; }
+    .seal{ align-self:flex-end; }
+    .sheet{ padding:18px 14px 24px; }
+  }
+
+  :focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="masthead">
+    <div>
+      <h1>Economía de Fichas</h1>
+      <p>Seguimiento del rendimiento estudiantil por fichas, premios y sanciones</p>
+    </div>
+    <div class="seal"><span>Libro<br>Oficial</span></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="sheet"><div class="sheet-inner" id="view"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'ficha-economia-data';
+const DEFAULT_PASSWORD = '1234';
+
+let state = null;
+let currentTab = 'estudiantes';
+let adminUnlocked = false;
+let adminSection = 'estudiantes';
+let openCardId = null;
+
+function seedData(){
+  return {
+    password: DEFAULT_PASSWORD,
+    students: [
+      {id:'s1', name:'Ana Martínez', grupo:'6°A', saldo:45},
+      {id:'s2', name:'Luis Pérez', grupo:'6°A', saldo:30},
+      {id:'s3', name:'Camila Torres', grupo:'6°B', saldo:60},
+      {id:'s4', name:'Diego Rojas', grupo:'6°B', saldo:12},
+    ],
+    prizes: [
+      {id:'p1', name:'Salir 5 min antes', costo:20, desc:'Válido un viernes al mes.'},
+      {id:'p2', name:'Sin tarea por un día', costo:15, desc:'Aplica a una sola asignatura.'},
+      {id:'p3', name:'Elegir puesto', costo:10, desc:'Por una semana.'},
+    ],
+    sanctions: [
+      {id:'x1', name:'Tarea incompleta', penal:10, desc:'Entrega parcial o fuera de tiempo.'},
+      {id:'x2', name:'Interrumpir la clase', penal:5, desc:'Hablar fuera de turno reiteradamente.'},
+      {id:'x3', name:'Falta de respeto', penal:15, desc:'Hacia compañeros o docente.'},
+    ],
+    history: []
+  };
+}
+
+function uid(prefix){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      state = JSON.parse(res.value);
+      return;
+    }
+  }catch(e){ /* key doesn't exist yet */ }
+  state = seedData();
+  await saveState();
+}
+
+async function saveState(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+  }catch(e){
+    console.error('No se pudo guardar', e);
+    showToast('No se pudo guardar el cambio. Intenta de nuevo.');
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+/* ---------------- Tabs ---------------- */
+const TAB_DEFS = [
+  {id:'estudiantes', label:'Estudiantes', locked:false},
+  {id:'premios', label:'Premios', locked:false},
+  {id:'sanciones', label:'Sanciones', locked:false},
+  {id:'admin', label:'Administrar', locked:true},
+];
+
+function renderTabs(){
+  const wrap = document.getElementById('tabs');
+  wrap.innerHTML = '';
+  TAB_DEFS.forEach(t=>{
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (currentTab===t.id ? ' active':'');
+    btn.innerHTML = (t.locked ? '<span class="lock-ico">'+(adminUnlocked?'🔓':'🔒')+'</span> ' : '') + t.label;
+    btn.onclick = ()=>{ currentTab = t.id; render(); };
+    wrap.appendChild(btn);
+  });
+}
+
+/* ---------------- Views: read-only ---------------- */
+function studentStats(id){
+  const h = state.history.filter(x=>x.studentId===id);
+  const premios = h.filter(x=>x.kind==='premio').length;
+  const sanciones = h.filter(x=>x.kind==='sancion').length;
+  return {premios, sanciones, hist: h.slice().reverse().slice(0,5)};
+}
+
+function viewEstudiantes(){
+  const total = state.students.length;
+  const circulacion = state.students.reduce((a,s)=>a+s.saldo,0);
+  let html = `
+    <div class="view-head">
+      <div>
+        <h2>Estudiantes</h2>
+        <p>Consulta el saldo de fichas y el historial de cada estudiante.</p>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="label">Estudiantes</div><div class="value">${total}</div></div>
+      <div class="stat-card"><div class="label">Fichas en circulación</div><div class="value">${circulacion}</div></div>
+    </div>`;
+
+  if(!state.students.length){
+    html += `<div class="empty">Aún no hay estudiantes registrados. Un administrador puede añadirlos desde la pestaña Administrar.</div>`;
+  } else {
+    html += `<div class="grid">`;
+    state.students.forEach(s=>{
+      const stats = studentStats(s.id);
+      const open = openCardId === s.id;
+      html += `
+        <div class="card${open?' open':''}" data-card="${s.id}">
+          <div class="card-top">
+            <div>
+              <h3>${esc(s.name)}</h3>
+              <div class="grupo">${esc(s.grupo||'')}</div>
+            </div>
+            <div class="coin">${s.saldo}</div>
+          </div>
+          <div class="card-foot">
+            <span>Premios: <b>${stats.premios}</b></span>
+            <span>Sanciones: <b>${stats.sanciones}</b></span>
+          </div>
+          <div class="hist-panel">
+            ${stats.hist.length ? stats.hist.map(h=>`
+              <div class="row"><span>${esc(h.label)}</span><span>${h.amount>0?'+':''}${h.amount}</span></div>
+            `).join('') : '<div class="row"><span>Sin movimientos registrados.</span></div>'}
+          </div>
+        </div>`;
+    });
+    html += `</div>`;
+  }
+  return html;
+}
+
+function viewPremios(){
+  let html = `
+    <div class="view-head">
+      <div><h2>Premios</h2><p>Catálogo de recompensas que los estudiantes pueden canjear con sus fichas.</p></div>
+    </div>`;
+  if(!state.prizes.length){
+    html += `<div class="empty">Aún no hay premios en el catálogo.</div>`;
+  } else {
+    state.prizes.forEach(p=>{
+      html += `
+        <div class="list-row">
+          <div class="coin teal">${p.costo}</div>
+          <div class="info"><h4>${esc(p.name)}</h4><p>${esc(p.desc||'')}</p></div>
+        </div>`;
+    });
+  }
+  return html;
+}
+
+function viewSanciones(){
+  let html = `
+    <div class="view-head">
+      <div><h2>Sanciones</h2><p>Faltas registradas y las fichas que se descuentan por cada una.</p></div>
+    </div>`;
+  if(!state.sanctions.length){
+    html += `<div class="empty">Aún no hay sanciones en el catálogo.</div>`;
+  } else {
+    state.sanctions.forEach(x=>{
+      html += `
+        <div class="list-row">
+          <div class="coin brick">-${x.penal}</div>
+          <div class="info"><h4>${esc(x.name)}</h4><p>${esc(x.desc||'')}</p></div>
+        </div>`;
+    });
+  }
+  return html;
+}
+
+function esc(str){
+  const d = document.createElement('div');
+  d.textContent = str==null ? '' : String(str);
+  return d.innerHTML;
+}
+
+/* ---------------- Admin ---------------- */
+let pwError = '';
+
+function viewAdmin(){
+  if(!adminUnlocked){
+    return `
+      <div class="lock-screen">
+        <div class="lock-circle">🔒</div>
+        <h3>Acceso restringido</h3>
+        <p>Solo el propietario puede editar estudiantes, premios y sanciones. Ingresa la clave para continuar.</p>
+        <form class="pw-form" id="pw-form">
+          <input type="password" id="pw-input" placeholder="Clave" autocomplete="off" />
+          <button type="submit" class="btn gold">Entrar</button>
+        </form>
+        <div class="err">${pwError}</div>
+        <div class="hint">¿Primera vez? La clave por defecto es <b>1234</b>. Puedes cambiarla dentro del panel.</div>
+      </div>`;
+  }
+
+  let html = `
+    <div class="view-head">
+      <div><h2>Administrar</h2><p>Edita estudiantes, premios y sanciones, y aplica movimientos de fichas.</p></div>
+      <button class="btn ghost sm" id="lock-again">🔒 Bloquear</button>
+    </div>
+    <div class="admin-tabs">
+      ${['estudiantes','premios','sanciones','movimientos','ajustes'].map(k=>`
+        <button class="admin-chip${adminSection===k?' active':''}" data-asec="${k}">${adminLabel(k)}</button>
+      `).join('')}
+    </div>`;
+
+  if(adminSection==='estudiantes') html += adminEstudiantes();
+  if(adminSection==='premios') html += adminPremios();
+  if(adminSection==='sanciones') html += adminSanciones();
+  if(adminSection==='movimientos') html += adminMovimientos();
+  if(adminSection==='ajustes') html += adminAjustes();
+
+  return html;
+}
+
+function adminLabel(k){
+  return {estudiantes:'Estudiantes', premios:'Premios', sanciones:'Sanciones', movimientos:'Aplicar movimiento', ajustes:'Clave de acceso'}[k];
+}
+
+function adminEstudiantes(){
+  let rows = state.students.map(s=>`
+    <tr>
+      <td>${esc(s.name)}</td>
+      <td>${esc(s.grupo||'')}</td>
+      <td><b>${s.saldo}</b></td>
+      <td class="row-actions">
+        <button class="btn ghost sm" data-edit-student="${s.id}">Editar</button>
+        <button class="btn danger sm" data-del-student="${s.id}">Eliminar</button>
+      </td>
+    </tr>`).join('');
+
+  return `
+    <div class="panel">
+      <h3>Añadir estudiante</h3>
+      <form id="form-add-student">
+        <div class="form-row">
+          <div class="fld"><label>Nombre</label><input type="text" name="name" required></div>
+          <div class="fld"><label>Grupo</label><input type="text" name="grupo" placeholder="6°A"></div>
+          <div class="fld"><label>Saldo inicial</label><input type="number" name="saldo" value="0"></div>
+        </div>
+        <button class="btn gold" type="submit">+ Agregar estudiante</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>Estudiantes (${state.students.length})</h3>
+      ${state.students.length ? `<table class="admin-table"><thead><tr><th>Nombre</th><th>Grupo</th><th>Saldo</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No hay estudiantes todavía.</div>'}
+    </div>`;
+}
+
+function adminPremios(){
+  let rows = state.prizes.map(p=>`
+    <tr>
+      <td>${esc(p.name)}</td>
+      <td>${p.costo}</td>
+      <td>${esc(p.desc||'')}</td>
+      <td class="row-actions">
+        <button class="btn ghost sm" data-edit-prize="${p.id}">Editar</button>
+        <button class="btn danger sm" data-del-prize="${p.id}">Eliminar</button>
+      </td>
+    </tr>`).join('');
+  return `
+    <div class="panel">
+      <h3>Añadir premio</h3>
+      <form id="form-add-prize">
+        <div class="form-row">
+          <div class="fld"><label>Nombre</label><input type="text" name="name" required></div>
+          <div class="fld"><label>Costo en fichas</label><input type="number" name="costo" value="10" required></div>
+        </div>
+        <div class="form-row"><div class="fld"><label>Descripción</label><input type="text" name="desc" placeholder="Opcional"></div></div>
+        <button class="btn gold" type="submit">+ Agregar premio</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>Catálogo de premios (${state.prizes.length})</h3>
+      ${state.prizes.length ? `<table class="admin-table"><thead><tr><th>Nombre</th><th>Costo</th><th>Descripción</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No hay premios todavía.</div>'}
+    </div>`;
+}
+
+function adminSanciones(){
+  let rows = state.sanctions.map(x=>`
+    <tr>
+      <td>${esc(x.name)}</td>
+      <td>-${x.penal}</td>
+      <td>${esc(x.desc||'')}</td>
+      <td class="row-actions">
+        <button class="btn ghost sm" data-edit-sanction="${x.id}">Editar</button>
+        <button class="btn danger sm" data-del-sanction="${x.id}">Eliminar</button>
+      </td>
+    </tr>`).join('');
+  return `
+    <div class="panel">
+      <h3>Añadir sanción</h3>
+      <form id="form-add-sanction">
+        <div class="form-row">
+          <div class="fld"><label>Nombre</label><input type="text" name="name" required></div>
+          <div class="fld"><label>Fichas a descontar</label><input type="number" name="penal" value="5" required></div>
+        </div>
+        <div class="form-row"><div class="fld"><label>Descripción</label><input type="text" name="desc" placeholder="Opcional"></div></div>
+        <button class="btn gold" type="submit">+ Agregar sanción</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>Catálogo de sanciones (${state.sanctions.length})</h3>
+      ${state.sanctions.length ? `<table class="admin-table"><thead><tr><th>Nombre</th><th>Descuento</th><th>Descripción</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">No hay sanciones todavía.</div>'}
+    </div>`;
+}
+
+function adminMovimientos(){
+  const studentOpts = state.students.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.grupo||'')})</option>`).join('');
+  const prizeOpts = state.prizes.map(p=>`<option value="${p.id}">${esc(p.name)} (-${p.costo})</option>`).join('');
+  const sanctionOpts = state.sanctions.map(x=>`<option value="${x.id}">${esc(x.name)} (-${x.penal})</option>`).join('');
+
+  const log = state.history.slice().reverse().slice(0,20).map(h=>{
+    const st = state.students.find(s=>s.id===h.studentId);
+    const tagClass = h.kind;
+    return `<div class="row">
+      <span><span class="tag ${tagClass}">${h.kind}</span> ${esc(st?st.name:'—')} · ${esc(h.label)}</span>
+      <span><b>${h.amount>0?'+':''}${h.amount}</b></span>
+    </div>`;
+  }).join('') || '<div class="empty">Aún no se han aplicado movimientos.</div>';
+
+  return `
+    <div class="panel">
+      <h3>Aplicar premio o sanción</h3>
+      ${state.students.length===0 ? '<div class="empty">Agrega al menos un estudiante primero.</div>' : `
+      <form id="form-movimiento">
+        <div class="form-row">
+          <div class="fld"><label>Estudiante</label><select name="studentId" required>${studentOpts}</select></div>
+          <div class="fld"><label>Tipo</label>
+            <select name="kind" id="mov-kind" required>
+              <option value="premio">Premio (resta costo)</option>
+              <option value="sancion">Sanción (resta fichas)</option>
+              <option value="ajuste">Ajuste manual</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row" id="mov-ref-row">
+          <div class="fld"><label>Premio</label><select name="prizeId">${prizeOpts}</select></div>
+        </div>
+        <div class="form-row" id="mov-manual-row" style="display:none;">
+          <div class="fld"><label>Cantidad (+/-)</label><input type="number" name="manualAmount" value="10"></div>
+          <div class="fld"><label>Motivo</label><input type="text" name="manualLabel" placeholder="Ej. bono de participación"></div>
+        </div>
+        <button class="btn gold" type="submit">Aplicar movimiento</button>
+      </form>`}
+    </div>
+    <div class="panel">
+      <h3>Historial reciente</h3>
+      <div class="hist-log">${log}</div>
+    </div>
+    <input type="hidden" id="sanction-opts-holder" value='${sanctionOpts.replace(/'/g,"&#39;")}'>
+    <input type="hidden" id="prize-opts-holder" value='${prizeOpts.replace(/'/g,"&#39;")}'>
+  `;
+}
+
+function adminAjustes(){
+  return `
+    <div class="panel">
+      <h3>Cambiar clave de acceso</h3>
+      <form id="form-password">
+        <div class="form-row">
+          <div class="fld"><label>Clave actual</label><input type="password" name="current" required></div>
+          <div class="fld"><label>Nueva clave</label><input type="password" name="next" required minlength="4"></div>
+        </div>
+        <button class="btn gold" type="submit">Actualizar clave</button>
+      </form>
+    </div>`;
+}
+
+/* ---------------- Render root ---------------- */
+function render(){
+  renderTabs();
+  const view = document.getElementById('view');
+  if(currentTab==='estudiantes') view.innerHTML = viewEstudiantes();
+  else if(currentTab==='premios') view.innerHTML = viewPremios();
+  else if(currentTab==='sanciones') view.innerHTML = viewSanciones();
+  else if(currentTab==='admin') view.innerHTML = viewAdmin();
+  attachHandlers();
+}
+
+/* ---------------- Event wiring ---------------- */
+function attachHandlers(){
+  // student card expand
+  document.querySelectorAll('[data-card]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const id = el.getAttribute('data-card');
+      openCardId = openCardId===id ? null : id;
+      render();
+    });
+  });
+
+  if(currentTab==='admin'){
+    if(!adminUnlocked){
+      const form = document.getElementById('pw-form');
+      if(form){
+        form.addEventListener('submit', e=>{
+          e.preventDefault();
+          const val = document.getElementById('pw-input').value;
+          if(val === state.password){
+            adminUnlocked = true; pwError=''; adminSection='estudiantes';
+            render();
+          } else {
+            pwError = 'Clave incorrecta. Inténtalo de nuevo.';
+            render();
+          }
+        });
+      }
+      return;
+    }
+
+    document.getElementById('lock-again').addEventListener('click', ()=>{
+      adminUnlocked = false; render();
+    });
+
+    document.querySelectorAll('[data-asec]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        adminSection = el.getAttribute('data-asec');
+        render();
+      });
+    });
+
+    wireEstudiantesAdmin();
+    wirePremiosAdmin();
+    wireSancionesAdmin();
+    wireMovimientos();
+    wireAjustes();
+  }
+}
+
+function wireEstudiantesAdmin(){
+  const f = document.getElementById('form-add-student');
+  if(f){
+    f.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd = new FormData(f);
+      state.students.push({
+        id: uid('s'),
+        name: fd.get('name').trim(),
+        grupo: fd.get('grupo').trim(),
+        saldo: Number(fd.get('saldo'))||0
+      });
+      await saveState(); showToast('Estudiante agregado'); render();
+    });
+  }
+  document.querySelectorAll('[data-del-student]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-del-student');
+      if(!confirm('¿Eliminar este estudiante? Se perderá su historial.')) return;
+      state.students = state.students.filter(s=>s.id!==id);
+      state.history = state.history.filter(h=>h.studentId!==id);
+      await saveState(); showToast('Estudiante eliminado'); render();
+    });
+  });
+  document.querySelectorAll('[data-edit-student]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-edit-student');
+      const s = state.students.find(x=>x$id===id);
+      const name = prompt('Nombre', s.name); if(name===null) return;
+      const grupo = prompt('Grupo', s.grupo||''); if(grupo===null) return;
+      const saldo = prompt('Saldo de fichas', s.saldo); if(saldo===null) return;
+      s.name=name.trim(); s.grupo=grupo.trim(); s.saldo=Number(saldo)||0;
+      await saveState(); showToast('Estudiante actualizado'); render();
+    });
+  });
+}
+
+function wirePremiosAdmin(){
+  const f = document.getElementById('form-add-prize');
+  if(f){
+    f.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd = new FormData(f);
+      state.prizes.push({ id: uid('p'), name: fd.get('name').trim(), costo: Number(fd.get('costo'))||0, desc: fd.get('desc').trim() });
+      await saveState(); showToast('Premio agregado'); render();
+    });
+  }
+  document.querySelectorAll('[data-del-prize]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-del-prize');
+      if(!confirm('¿Eliminar este premio?')) return;
+      state.prizes = state.prizes.filter(p=>p.id!==id);
+      await saveState(); showToast('Premio eliminado'); render();
+    });
+  });
+  document.querySelectorAll('[data-edit-prize]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-edit-prize');
+      const p = state.prizes.find(x=>x.id===id);
+      const name = prompt('Nombre', p.name); if(name===null) return;
+      const costo = prompt('Costo en fichas', p.costo); if(costo===null) return;
+      const desc = prompt('Descripción', p.desc||''); if(desc===null) return;
+      p.name=name.trim(); p.costo=Number(costo)||0; p.desc=desc.trim();
+      await saveState(); showToast('Premio actualizado'); render();
+    });
+  });
+}
+
+function wireSancionesAdmin(){
+  const f = document.getElementById('form-add-sanction');
+  if(f){
+    f.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd = new FormData(f);
+      state.sanctions.push({ id: uid('x'), name: fd.get('name').trim(), penal: Number(fd.get('penal'))||0, desc: fd.get('desc').trim() });
+      await saveState(); showToast('Sanción agregada'); render();
+    });
+  }
+  document.querySelectorAll('[data-del-sanction]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-del-sanction');
+      if(!confirm('¿Eliminar esta sanción?')) return;
+      state.sanctions = state.sanctions.filter(x=>x.id!==id);
+      await saveState(); showToast('Sanción eliminada'); render();
+    });
+  });
+  document.querySelectorAll('[data-edit-sanction]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-edit-sanction');
+      const x = state.sanctions.find(s=>s.id===id);
+      const name = prompt('Nombre', x.name); if(name===null) return;
+      const penal = prompt('Fichas a descontar', x.penal); if(penal===null) return;
+      const desc = prompt('Descripción', x.desc||''); if(desc===null) return;
+      x.name=name.trim(); x.penal=Number(penal)||0; x.desc=desc.trim();
+      await saveState(); showToast('Sanción actualizada'); render();
+    });
+  });
+}
+
+function wireMovimientos(){
+  const kindSel = document.getElementById('mov-kind');
+  const refRow = document.getElementById('mov-ref-row');
+  const manualRow = document.getElementById('mov-manual-row');
+  const prizeHolder = document.getElementById('prize-opts-holder');
+  const sanctionHolder = document.getElementById('sanction-opts-holder');
+
+  function syncRefRow(){
+    if(!kindSel) return;
+    const kind = kindSel.value;
+    if(kind==='ajuste'){
+      refRow.style.display='none'; manualRow.style.display='flex';
+    } else {
+      refRow.style.display='flex'; manualRow.style.display='none';
+      const label = kind==='premio' ? 'Premio' : 'Sanción';
+      const opts = kind==='premio' ? prizeHolder.value : sanctionHolder.value;
+      const name = kind==='premio' ? 'prizeId' : 'sanctionId';
+      refRow.innerHTML = `<div class="fld"><label>${label}</label><select name="${name}">${opts}</select></div>`;
+    }
+  }
+  if(kindSel){
+    kindSel.addEventListener('change', syncRefRow);
+  }
+
+  const f = document.getElementById('form-movimiento');
+  if(f){
+    f.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd = new FormData(f);
+      const studentId = fd.get('studentId');
+      const kind = fd.get('kind');
+      const student = state.students.find(s=>s.id===studentId);
+      if(!student) return;
+
+      let amount = 0, label = '';
+      if(kind==='premio'){
+        const prize = state.prizes.find(p=>p.id===fd.get('prizeId'));
+        if(!prize) return;
+        amount = -Math.abs(prize.costo); label = prize.name;
+      } else if(kind==='sancion'){
+        const sanction = state.sanctions.find(x=>x.id===fd.get('sanctionId'));
+        if(!sanction) return;
+        amount = -Math.abs(sanction.penal); label = sanction.name;
+      } else {
+        amount = Number(fd.get('manualAmount'))||0;
+        label = fd.get('manualLabel').trim() || 'Ajuste manual';
+      }
+
+      student.saldo += amount;
+      state.history.push({ id: uid('h'), studentId, kind, label, amount, date: new Date().toISOString() });
+      await saveState();
+      showToast('Movimiento aplicado');
+      render();
+    });
+  }
+}
+
+function wireAjustes(){
+  const f = document.getElementById('form-password');
+  if(f){
+    f.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd = new FormData(f);
+      if(fd.get('current') !== state.password){
+        showToast('La clave actual no coincide'); return;
+      }
+      state.password = fd.get('next');
+      await saveState();
+      showToast('Clave actualizada');
+      f.reset();
+    });
+  }
+}
+
+/* ---------------- Init ---------------- */
+(async function init(){
+  document.getElementById('view').innerHTML = '<div class="empty">Cargando…</div>';
+  await loadState();
+  render();
+})();
+</script>
+</body>
+</html>
